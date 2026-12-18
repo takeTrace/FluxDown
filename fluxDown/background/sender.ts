@@ -178,7 +178,7 @@ async function deliverToFluxDown(input: SendInput): Promise<SendOutcome> {
   }
 
   // 策略 2：chrome.cookies API（兜底），500ms 超时保护。
-  if (!cookieString) {
+  if (!cookieString && /^https?:\/\//i.test(url)) {
     try {
       const cookiesResult = await Promise.race([
         browser.cookies.getAll({ url }),

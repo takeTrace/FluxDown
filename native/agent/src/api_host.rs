@@ -140,6 +140,16 @@ impl ApiHost for AgentApiHost {
     }
 
     async fn create_task(&self, request: CreateTaskRequest) -> Result<String, ApiError> {
+        let category_route = if request.url.trim().to_ascii_lowercase().starts_with("magnet:")
+            || request.torrent_b64.is_some()
+        {
+            self.events.inspect(|snapshot| {
+                crate::category_dir::category_route(&snapshot.preferences.values)
+                    .and_then(|route| route.bt_file_rules_only())
+            })
+        } else {
+            None
+        };
         let result: Value = self
             .rpc(
                 method::DAEMON_TASK_CREATE,
@@ -149,7 +159,7 @@ impl ApiHost for AgentApiHost {
                     unattended: false,
                     hint_file_size: None,
                     name_hint: None,
-                    category_route: None,
+                    category_route,
                 },
             )
             .await?;

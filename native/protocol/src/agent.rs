@@ -1893,6 +1893,8 @@ pub struct CustomCategoryDto {
     pub builtin_type: Option<String>,
     #[serde(default)]
     pub save_dir: String,
+    #[serde(default)]
+    pub bt_min_file_mib: u32,
 }
 
 fn default_category_icon() -> String {
@@ -1922,6 +1924,7 @@ impl CustomCategoryDto {
             is_builtin: true,
             builtin_type: Some(id.to_owned()),
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         };
         vec![
             make("all", "folders", &[], 0),
@@ -2030,6 +2033,8 @@ pub struct CategoryRuleDto {
     /// 空 = 该分类不改变落点，只用于阻止「其他」兜底。
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub save_dir: String,
+    #[serde(default)]
+    pub bt_min_file_mib: u32,
 }
 
 impl CategoryRouteDto {
@@ -2045,7 +2050,9 @@ impl CategoryRouteDto {
         let rules = visible()
             .filter(|category| {
                 !matches!(category.builtin_type.as_deref(), Some("all" | "other"))
-                    && (!other_dir.is_empty() || !category.save_dir.trim().is_empty())
+                    && (!other_dir.is_empty()
+                        || !category.save_dir.trim().is_empty()
+                        || category.bt_min_file_mib > 0)
             })
             .map(|category| CategoryRuleDto {
                 match_mode: category.match_mode.clone(),
@@ -2053,6 +2060,7 @@ impl CategoryRouteDto {
                 regex_pattern: category.regex_pattern.clone(),
                 url_pattern: category.url_pattern.clone(),
                 save_dir: category.save_dir.trim().to_owned(),
+                bt_min_file_mib: category.bt_min_file_mib,
             })
             .collect::<Vec<_>>();
         let archive_categories = visible()
@@ -2074,6 +2082,17 @@ impl CategoryRouteDto {
     #[must_use]
     pub fn from_preference(value: Option<&serde_json::Value>) -> Option<Self> {
         Self::from_categories(&CustomCategoryDto::from_preference(value))
+    }
+
+    /// Keep BT file selection while leaving the submitted save directory in control.
+    #[must_use]
+    pub fn bt_file_rules_only(&self) -> Option<Self> {
+        let rules = self.rules.iter().filter(|rule| rule.bt_min_file_mib > 0)
+            .cloned().map(|mut rule| {
+                rule.save_dir.clear();
+                rule
+            }).collect::<Vec<_>>();
+        (!rules.is_empty()).then(|| Self { rules, ..Self::default() })
     }
 
     /// 表单提交的保存目录 `submitted` 是否仍是系统给出的、应继续按分类路由：为空、等于
@@ -2127,6 +2146,7 @@ mod category_route_helper_tests {
                 regex_pattern: String::new(),
                 url_pattern: String::new(),
                 save_dir: "/pictures".to_owned(),
+                bt_min_file_mib: 0,
             }],
             other_dir: "/other".to_owned(),
             ..Default::default()

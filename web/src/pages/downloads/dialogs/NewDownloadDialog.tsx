@@ -676,6 +676,12 @@ export function NewDownloadDialog({ session }: { session: NewDownloadSession }) 
       // 分类下拉选了「不分类」/ 指定分类时用户已显式定目录，不路由。
       const followed = eligibleRoute(categoryRoute, categoryMode, saveDirManuallyChosen.current, options.saveDir, context.saveDir)
       if (followed) common = { ...common, saveDir: routeBaseDir(followed, options.saveDir, context.saveDir) }
+      const chosenMin = categoryMode.kind === 'category'
+        ? categories.find((category) => category.id === categoryMode.id)?.btMinFileMiB
+        : undefined
+      const fileSelectionRoute = chosenMin
+        ? { rules: [{ matchMode: 'regex', regexPattern: '.*', btMinFileMiB: chosenMin }] }
+        : null
       const controller = new AbortController()
       importAbort.current = controller
       setCancelling(false)
@@ -684,7 +690,7 @@ export function NewDownloadDialog({ session }: { session: NewDownloadSession }) 
       const report = await runImport({
         common,
         items,
-        categoryRoute: followed,
+        categoryRoute: followed ?? fileSelectionRoute,
         call: rpc.daemon.task.createMany,
         sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
         signal: controller.signal,

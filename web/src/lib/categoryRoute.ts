@@ -10,7 +10,7 @@ export function routeFromCategories(categories: readonly CustomCategoryDto[]): C
   const visible = categories.filter((category) => category.visible)
   const otherDir = visible.find((category) => category.builtinType === 'other')?.saveDir.trim() ?? ''
   const rules = visible
-    .filter((category) => category.builtinType !== 'all' && category.builtinType !== 'other' && (otherDir !== '' || category.saveDir.trim() !== ''))
+    .filter((category) => category.builtinType !== 'all' && category.builtinType !== 'other' && (otherDir !== '' || category.saveDir.trim() !== '' || (category.btMinFileMiB ?? 0) > 0))
     .map((category) => {
       const rule: NonNullable<CategoryRouteDto['rules']>[number] = { matchMode: category.matchMode }
       if (category.extensions.length > 0) rule.extensions = category.extensions
@@ -18,6 +18,7 @@ export function routeFromCategories(categories: readonly CustomCategoryDto[]): C
       if (category.urlPattern) rule.urlPattern = category.urlPattern
       const dir = category.saveDir.trim()
       if (dir !== '') rule.saveDir = dir
+      if (category.btMinFileMiB) rule.btMinFileMiB = category.btMinFileMiB
       return rule
     })
   const archiveCategories = Object.fromEntries(visible

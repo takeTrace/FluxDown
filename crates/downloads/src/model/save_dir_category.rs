@@ -487,6 +487,7 @@ mod tests {
             is_builtin: builtin.is_some(),
             builtin_type: builtin.map(str::to_owned),
             save_dir: dir.to_owned(),
+            bt_min_file_mib: 0,
         }
     }
 

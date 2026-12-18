@@ -601,6 +601,7 @@ mod tests {
                 regex_pattern: String::new(),
                 url_pattern: String::new(),
                 save_dir: "/pictures".to_owned(),
+                bt_min_file_mib: 0,
             }],
             other_dir: String::new(),
             ..Default::default()

@@ -33,6 +33,15 @@ describe('routeFromCategories', () => {
     expect(routeFromCategories([cat('all', { builtinType: 'all' }), cat('v', { extensions: ['mp4'] })])).toEqual({ rules: [] })
   })
 
+  test('保留只设置 BT 文件大小下限的可见分类', () => {
+    const site = cat('site', { matchMode: 'url', urlPattern: 'https://example.test/*', btMinFileMiB: 100 })
+    expect(routeFromPreference(JSON.stringify([site]))).toEqual({
+      rules: [{ matchMode: 'url', urlPattern: site.urlPattern, btMinFileMiB: 100 }],
+    })
+    expect(routeFromPreference([{ ...site, btMinFileMiB: -1 }])).toEqual({ rules: [] })
+    expect(routeFromPreference([{ ...site, visible: false }])).toEqual({ rules: [] })
+  })
+
   test('other 无目录：无目录的普通分类省略，有目录的保留', () => {
     const route = routeFromCategories([
       cat('all', { builtinType: 'all', saveDir: '/ignored' }),

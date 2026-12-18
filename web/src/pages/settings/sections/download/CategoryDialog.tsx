@@ -48,6 +48,7 @@ export function CategoryDialog({
   const [regex, setRegex] = useState(existing?.regexPattern ?? '')
   const [urlPattern, setUrlPattern] = useState(existing?.urlPattern ?? '')
   const [saveDir, setSaveDir] = useState(existing?.saveDir ?? '')
+  const [btMinFileMiB, setBtMinFileMiB] = useState(String(existing?.btMinFileMiB || ''))
   const [error, setError] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
 
@@ -81,7 +82,12 @@ export function CategoryDialog({
         nextRegex = ''
       }
     }
+    const minimum = Number(btMinFileMiB)
+    if (!Number.isInteger(minimum) || minimum < 0 || minimum > 0xffffffff) {
+      return setError(t('categoryBtMinFileInvalid'))
+    }
     const fields = {
+      btMinFileMiB: minimum,
       name: trimmedName,
       icon,
       matchMode: mode,
@@ -200,6 +206,12 @@ export function CategoryDialog({
                 />
               </FormField>
             </>
+          )}
+          {!builtinType && (
+            <FormField label={t('categoryBtMinFile')} hint={t('categoryBtMinFileDesc')} htmlFor="category-bt-min-file">
+              <Input id="category-bt-min-file" type="number" min={0} max={0xffffffff} step={1}
+                value={btMinFileMiB} onChange={(event) => setBtMinFileMiB(event.target.value)} />
+            </FormField>
           )}
           {builtinType === 'all' ? null : (
             <FormField label={t('categorySaveDir')} hint={t('categorySaveDirDesc')} htmlFor="category-dir">

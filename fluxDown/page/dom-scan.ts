@@ -30,7 +30,8 @@ const DOWNLOAD_PATH_KEYWORDS = [
 /** 属性值需要按文档基址解析的 URL 型属性。 */
 const URL_ATTRS = new Set(["href", "src", "data", "poster", "action", "currentSrc"]);
 
-export const SCAN_SELECTOR = "video, audio, source, track[src], a[href], embed, object";
+const ED2K_CLIPBOARD_SELECTOR = '[data-clipboard-text^="ed2k://|file|" i]';
+export const SCAN_SELECTOR = `video, audio, source, track[src], a[href], embed, object, ${ED2K_CLIPBOARD_SELECTOR}`;
 
 function isInlineUrl(url: string): boolean {
   return url.startsWith("blob:") || url.startsWith("data:");
@@ -47,6 +48,7 @@ export function parseMagnetDisplayName(magnetUri: string): string | undefined {
 
 /** 属性变化只对媒体类 / 可下载类元素有意义，缩小 MutationObserver 属性分支的处理面。 */
 export function isMediaishElement(el: Element): boolean {
+  if (el.hasAttribute("data-clipboard-text")) return true;
   const tag = el.tagName.toLowerCase();
   if (tag === "video" || tag === "audio" || tag === "source" || tag === "track" || tag === "embed" || tag === "object") {
     return true;
@@ -99,9 +101,26 @@ function anchorResource(a: HTMLAnchorElement, by: DetectionMethod, ctx: ScanCont
   return { url: href, type: ctx.classify(href), filename: a.download || undefined, detectedBy: by };
 }
 
+function ed2kResource(raw: string | null, detectedBy: DetectionMethod): ResourceMessagePayload | null {
+  const url = raw?.trim();
+  const match = url?.match(/^ed2k:\/\/\|file\|([^|]+)\|(\d+)\|[a-f0-9]{32}\|\/?$/i);
+  if (!url || !match) return null;
+  const size = Number(match[2]);
+  return {
+    url,
+    type: "torrent",
+    filename: match[1],
+    size: Number.isSafeInteger(size) ? size : undefined,
+    detectedBy,
+  };
+}
+
 /** 单个元素产出的资源（MutationObserver 路径与整页扫描共用）。 */
 export function checkElement(el: Element, by: DetectionMethod, ctx: ScanContext): ResourceMessagePayload[] {
   const out: ResourceMessagePayload[] = [];
+  const ed2k = ed2kResource(el.getAttribute("data-clipboard-text"), by)
+    ?? ed2kResource(el.tagName.toLowerCase() === "a" ? el.getAttribute("href") : null, by);
+  if (ed2k) out.push(ed2k);
   switch (el.tagName.toLowerCase()) {
     case "video": {
       const video = el as HTMLVideoElement;

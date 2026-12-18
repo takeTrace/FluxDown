@@ -93,9 +93,24 @@ pub struct CategoryRule {
     pub url_pattern: String,
     /// 空 = 不改变落点，只阻止「其他」兜底。
     pub save_dir: String,
+    pub bt_min_file_mib: u32,
 }
 
 impl CategoryRoute {
+    pub(crate) fn has_bt_file_rule(&self) -> bool {
+        self.rules.iter().any(|rule| rule.bt_min_file_mib > 0)
+    }
+
+    pub(crate) fn bt_min_file_mib(&self, name: &str, source: &str) -> Option<u32> {
+        let matches = |rule: &&CategoryRule| rule.bt_min_file_mib > 0 && rule.matches(name, source);
+        self.rules
+            .iter()
+            .filter(|rule| rule.match_mode == "url")
+            .find(matches)
+            .or_else(|| self.rules.iter().find(matches))
+            .map(|rule| rule.bt_min_file_mib)
+    }
+
     /// 文件名命中的分类目录；未命中 / 命中分类未配置目录时为 `None`（留在当前目录）。
     ///
     /// 网址规则固定优先（不看列表位置）：先按列表顺序取首个命中且配置了目录的 `url`
@@ -1125,6 +1140,32 @@ mod tests {
                 case.name
             );
         }
+    }
+
+    #[test]
+    fn bt_size_rule_prefers_the_source_site_and_does_not_require_a_destination() {
+        use super::CategoryRule;
+        let route = CategoryRoute {
+            rules: vec![
+                CategoryRule {
+                    match_mode: "regex".into(),
+                    regex_pattern: "^Movie".into(),
+                    bt_min_file_mib: 50,
+                    ..Default::default()
+                },
+                CategoryRule {
+                    match_mode: "url".into(),
+                    url_pattern: "https://example.test/*".into(),
+                    bt_min_file_mib: 100,
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        assert_eq!(route.bt_min_file_mib("Movie", "https://example.test/page"), Some(100));
+        assert_eq!(route.bt_min_file_mib("Movie", "magnet:?xt=test"), Some(50));
+        assert_eq!(route.bt_min_file_mib("Other", "magnet:?xt=test"), None);
+        assert_eq!(route.save_dir_for("Movie", "", "https://example.test/page"), None);
     }
 
     #[test]

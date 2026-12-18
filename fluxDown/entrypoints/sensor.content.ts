@@ -56,7 +56,7 @@ const MUTATION_OBSERVER_OPTIONS: MutationObserverInit = {
   childList: true,
   subtree: true,
   attributes: true,
-  attributeFilter: ["src", "href", "data"],
+  attributeFilter: ["src", "href", "data", "data-clipboard-text"],
 };
 
 /** 本帧是否为顶层帧（跨域访问 window.top 不抛错，但保守起见包 try）。 */

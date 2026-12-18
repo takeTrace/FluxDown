@@ -666,6 +666,7 @@ export interface CustomCategoryDto {
   isBuiltin: boolean;
   builtinType: string | null;
   saveDir: string;
+  btMinFileMiB?: number;
 }
 
 /** 分类目录路由（`CategoryRouteDto`）：外部捕获未指定保存目录时随 `daemon.task.create` 交给 daemon。 */
@@ -688,6 +689,7 @@ export interface CategoryRuleDto {
   urlPattern?: string;
   /** 缺省 = 不改变落点，只阻止「其他」兜底。 */
   saveDir?: string;
+  btMinFileMiB?: number;
 }
 
 // ── 外部捕获 ──

@@ -55,6 +55,7 @@ pub fn category_route_to_engine(
                 regex_pattern: rule.regex_pattern,
                 url_pattern: rule.url_pattern,
                 save_dir: rule.save_dir,
+                bt_min_file_mib: rule.bt_min_file_mib,
             })
             .collect(),
         other_dir: route.other_dir,

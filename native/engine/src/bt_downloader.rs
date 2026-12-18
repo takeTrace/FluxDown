@@ -5546,7 +5546,7 @@ async fn readd_if_output_folder_mismatch(
 async fn bt_download_inner(p: BtInnerParams) -> Result<BtInnerExit, DownloadError> {
     let BtInnerParams {
         task_id,
-        torrent_source,
+        mut torrent_source,
         save_dir,
         db,
         progress_tx,
@@ -5556,8 +5556,8 @@ async fn bt_download_inner(p: BtInnerParams) -> Result<BtInnerExit, DownloadErro
         session,
         shared_bt,
         existing_handle,
-        pre_selected_indices,
-        skip_file_selection,
+        mut pre_selected_indices,
+        mut skip_file_selection,
         mut custom_name,
         selector,
         upload_limit_bps,
@@ -5568,9 +5568,6 @@ async fn bt_download_inner(p: BtInnerParams) -> Result<BtInnerExit, DownloadErro
     // entirely because librqbit already retains the previous update_only_files
     // state internally.
     let had_existing_handle = existing_handle.is_some();
-    let selection_strategy =
-        decide_bt_selection_strategy(skip_file_selection, &pre_selected_indices);
-
     // -----------------------------------------------------------------------
     // Phase 1: Send initial file name from dn= parameter so user sees something
     // -----------------------------------------------------------------------
@@ -5603,6 +5600,98 @@ async fn bt_download_inner(p: BtInnerParams) -> Result<BtInnerExit, DownloadErro
     // If we have an existing handle (resumed from pause), just unpause it.
     // Otherwise add a new torrent to the session.
     // -----------------------------------------------------------------------
+
+    let mut initial_peers = None;
+    let mut resolved_trackers = Vec::new();
+    if !had_existing_handle && !skip_file_selection && pre_selected_indices.is_empty() {
+        let column = db.load_task_category_route(&task_id).await?;
+        if let Some(mut route) = crate::category_route::CategoryRoute::from_column(&task_id, &column)
+            .filter(crate::category_route::CategoryRoute::has_bt_file_rule)
+            && let Some(task) = db.load_task_by_id(&task_id).await?
+        {
+            let source = crate::category_route::source_address(
+                &task.referrer,
+                crate::category_route::source_address(&task.origin_url, &task.url),
+            );
+            let needs_metadata = route.bt_min_file_mib("", source).is_some()
+                || route.rules.iter().any(|rule| rule.bt_min_file_mib > 0 && rule.match_mode != "url");
+            if needs_metadata {
+                let bytes = match &torrent_source {
+                    TorrentSource::TorrentFileBytes(bytes) => bytes.clone(),
+                    TorrentSource::Magnet(magnet) => {
+                        resolved_trackers = magnet_trackers(magnet);
+                        let mut options = AddTorrentOptions {
+                            list_only: true,
+                            disable_web_seeds: true,
+                            ..Default::default()
+                        };
+                        let input = shared_bt.add_input(&torrent_source, &mut options);
+                        let response = tokio::select! {
+                            _ = cancel_token.cancelled() => return Err(DownloadError::Cancelled),
+                            response = tokio::time::timeout(
+                                MAGNET_METADATA_TIMEOUT,
+                                session.add_torrent(input, Some(options)),
+                            ) => response,
+                        }
+                        .map_err(|_| DownloadError::Other("Magnet metadata resolution took too long".into()))?
+                        .map_err(|error| DownloadError::Other(format!("Resolve BT metadata: {error:#}")))?;
+                        match response {
+                            AddTorrentResponse::ListOnly(listed) => {
+                                initial_peers = Some(listed.seen_peers);
+                                listed.torrent_bytes.to_vec()
+                            }
+                            AddTorrentResponse::AlreadyManaged(id, _) => {
+                                let owner = shared_bt.task_for_torrent(id).await
+                                    .unwrap_or_else(|| "unknown".into());
+                                return Err(mark_duplicate_torrent(&db, &task_id, &owner).await);
+                            }
+                            AddTorrentResponse::Added(..) => {
+                                return Err(DownloadError::Other("Metadata probe unexpectedly added a torrent".into()));
+                            }
+                        }
+                    }
+                };
+                let metadata = probe_torrent_meta(task_id.clone(), bytes.clone());
+                if !metadata.error.is_empty() {
+                    return Err(DownloadError::Other(metadata.error));
+                }
+                if let Some(minimum) = route.bt_min_file_mib(&metadata.name, source) {
+                    pre_selected_indices = metadata.files.iter()
+                        .filter(|file| file.size > i64::from(minimum) * 1024 * 1024)
+                        .map(|file| file.index)
+                        .collect();
+                    if pre_selected_indices.is_empty() {
+                        // Consume only the size policy so resume opens the manual dialog.
+                        for rule in &mut route.rules {
+                            rule.bt_min_file_mib = 0;
+                        }
+                        db.set_task_category_route(&task_id, &route.to_column()
+                            .map_err(|error| DownloadError::Other(error.to_string()))?)
+                            .await?;
+                        let reason = format!("No torrent files larger than {minimum} MiB");
+                        db.update_task_status(&task_id, STATUS_PAUSED, &reason).await?;
+                        let _ = progress_tx.send(ProgressUpdate {
+                            task_id: task_id.clone(),
+                            total_bytes: metadata.total_bytes,
+                            file_name: metadata.name,
+                            status: STATUS_PAUSED,
+                            error_message: reason,
+                            ..Default::default()
+                        }).await;
+                        return Err(DownloadError::Cancelled);
+                    }
+                    db.save_bt_selected_files(&task_id, &pre_selected_indices, false).await?;
+                }
+                torrent_source = TorrentSource::TorrentFileBytes(bytes);
+            }
+            if pre_selected_indices.is_empty() && db.is_task_unattended(&task_id).await? {
+                db.save_bt_selected_files(&task_id, &[], true).await?;
+                skip_file_selection = true;
+            }
+        }
+    }
+    let selection_strategy =
+        decide_bt_selection_strategy(skip_file_selection, &pre_selected_indices);
 
     let handle = if let Some(h) = existing_handle {
         log_info!(
@@ -5714,6 +5803,10 @@ async fn bt_download_inner(p: BtInnerParams) -> Result<BtInnerExit, DownloadErro
             build_add_torrent_options(&selection_strategy, stage_dir_str.clone(), upload_limit_bps);
         shared_bt.apply_task_options(&task_id, &mut add_opts).await;
         let add_input = shared_bt.add_input(&torrent_source, &mut add_opts);
+        add_opts.initial_peers = initial_peers;
+        if !resolved_trackers.is_empty() {
+            add_opts.trackers.get_or_insert_with(Vec::new).extend(resolved_trackers);
+        }
 
         log_info!(
             "[BT] task={} adding torrent to shared session (metadata resolution may take a while)...",

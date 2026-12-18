@@ -83,6 +83,7 @@ body {
 
 /* ===== 站点栏 / 页签 ===== */
 .pp-site { padding: 8px 12px 0; flex-shrink: 0; max-height: 50%; overflow-y: auto; }
+.pp-page-action { display: flex; padding: 8px 12px 0; flex-shrink: 0; }
 .pp-tabs { padding: 0 8px; margin-top: 4px; }
 .pp-ps-hint {
   display: flex;

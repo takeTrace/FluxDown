@@ -347,7 +347,7 @@ export function ResourceList(props: Props): JSX.Element {
     const r = row.resource;
     const key = resKey(r.id);
     const name = resourceDisplayName(r, t("panel.tabOther"));
-    const meta: string[] = [t(`list.type.${r.type}`)];
+    const meta: string[] = [/^ed2k:/i.test(r.url) ? "eD2K" : t(`list.type.${r.type}`)];
     if (r.lang || r.label) meta.push(r.label || r.lang || "");
     if (r.size > 0) meta.push(formatBytes(r.size));
     return (

@@ -311,6 +311,9 @@ impl CaptureService {
             match plan {
                 Some(plan) => plan.apply(&mut create, fallback_save_dir),
                 None => {
+                    if create.request.url.trim().to_ascii_lowercase().starts_with("magnet:") {
+                        create.category_route = route.and_then(CategoryRouteDto::bt_file_rules_only);
+                    }
                     if let Some(dir) = fallback_save_dir {
                         fill_if_blank(&mut create.request.save_dir, dir.to_owned());
                     }

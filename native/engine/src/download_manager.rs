@@ -3514,6 +3514,7 @@ struct PreparedTask {
     bt_sequential: bool,
     bt_first_last_pieces_first: bool,
     /// `tasks.category_route` 列值（空串 = 不路由）。
+    bt_category_selection: bool,
     category_route: String,
     /// `tasks.request_method` 列值（空串 = GET；见 `downloader::persisted_request_method`）。
     request_method: String,
@@ -3572,8 +3573,8 @@ impl PreparedTask {
             group_id: &self.group_id,
             resolver_item: &self.resolver_item,
             unattended: self.unattended_selection,
-            // 无人值守的 BT 任务按「全部文件」落库（三态语义见 `save_bt_selected_files`）。
-            bt_selected_files: if self.unattended_selection && self.is_bt {
+            // 有分类选文件规则时，等元数据解析之后再保存选择。
+            bt_selected_files: if self.unattended_selection && self.is_bt && !self.bt_category_selection {
                 "all"
             } else {
                 ""
@@ -11797,8 +11798,8 @@ impl DownloadManager {
         // 恰好一个选中文件时经 BT 存储迁移归档；eD2K、组成员与 out 子路径不路由。
         // 解析插件只看显式名；HLS / DASH 按成品 `.mp4` 预判。
         let routable = !is_ed2k_url(&url) && group_id.is_empty() && !has_subdir;
-        let (save_dir, category_route) = match category_route.filter(|_| routable) {
-            None => (save_dir, String::new()),
+        let (save_dir, category_route, bt_category_selection) = match category_route.filter(|_| routable) {
+            None => (save_dir, String::new(), false),
             Some(mut route) => {
                 let link = if resolver_plugin_id.is_empty() {
                     url.as_str()
@@ -11833,7 +11834,8 @@ impl DownloadManager {
                         String::new()
                     }
                 };
-                (initial.unwrap_or(route.base_dir), column)
+                let bt_category_selection = !column.is_empty() && route.has_bt_file_rule();
+                (initial.unwrap_or(route.base_dir), column, bt_category_selection)
             }
         };
         let request_method = downloader::persisted_request_method(method.as_deref());
@@ -11871,6 +11873,7 @@ impl DownloadManager {
             is_bt,
             bt_sequential: is_bt && self.bt_config.sequential,
             bt_first_last_pieces_first: is_bt && self.bt_config.first_last_pieces_first,
+            bt_category_selection,
             category_route,
             request_method,
         }))

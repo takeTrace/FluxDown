@@ -202,6 +202,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         }
     }
 

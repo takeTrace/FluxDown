@@ -18,6 +18,7 @@ import { IconButton } from "@/ui/components/IconButton";
 import { Tabs, type TabItem } from "@/ui/components/Tabs";
 import { ToastHost, showToast } from "@/ui/components/Toast";
 import { Toggle } from "@/ui/components/Toggle";
+import { HandoffCard } from "@/ui/features/HandoffCard";
 import { ResourceList } from "@/ui/features/ResourceList";
 import { SiteCard } from "@/ui/features/SiteCard";
 import { QuickDownload } from "@/ui/features/QuickDownload";
@@ -231,6 +232,12 @@ export function PopupApp(): JSX.Element {
       {siteHost ? (
         <div class="pp-site">
           <SiteCard host={siteHost} collapsible />
+        </div>
+      ) : null}
+
+      {siteHost && view && (platform.desktopApp || view.canChoosePageTarget) ? (
+        <div class="pp-page-action">
+          <HandoffCard handoff={view.handoff} canChoosePageTarget={view.canChoosePageTarget} tabId={view.tabId} compact />
         </div>
       ) : null}
 

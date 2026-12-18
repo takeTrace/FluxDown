@@ -290,6 +290,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         });
         dtos.push(CustomCategoryDto {
             id: "bad".to_owned(),
@@ -304,6 +305,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         });
         dtos.push(CustomCategoryDto {
             id: "empty".to_owned(),
@@ -318,6 +320,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         });
         let index = CategoryIndex::from_dtos(dtos);
         assert!(index.matches("c1", &task("show.S01E02.mkv")));
@@ -351,6 +354,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         });
         dtos.push(CustomCategoryDto {
             id: "bad".to_owned(),
@@ -365,6 +369,7 @@ mod tests {
             is_builtin: false,
             builtin_type: None,
             save_dir: String::new(),
+            bt_min_file_mib: 0,
         });
         let index = CategoryIndex::from_dtos(dtos);
         assert!(index.matches(

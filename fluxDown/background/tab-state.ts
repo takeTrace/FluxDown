@@ -548,6 +548,11 @@ export function ingestResources(
     const id = engine.dedupeKey(url, effectivePageUrl);
     const existing = state.resources.get(id);
     if (existing) {
+      if (/^ed2k:/i.test(url) && payload.type === "torrent" && existing.type !== "torrent") {
+        existing.type = "torrent";
+        existing.confidence = "high";
+        changed = true;
+      }
       if (mergeResource(existing, payload, ctx)) changed = true;
       continue;
     }

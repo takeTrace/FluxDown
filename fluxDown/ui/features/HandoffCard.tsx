@@ -39,10 +39,11 @@ async function fetchTask(taskId: string): Promise<TrackedTask> {
   return null;
 }
 
-export function HandoffCard({ handoff: h, canChoosePageTarget, tabId }: {
+export function HandoffCard({ handoff: h, canChoosePageTarget, tabId, compact = false }: {
   handoff: HandoffState;
   canChoosePageTarget: boolean;
   tabId: number;
+  compact?: boolean;
 }): JSX.Element | null {
   const t = useT();
   const { desktopApp } = usePlatform();
@@ -94,6 +95,14 @@ export function HandoffCard({ handoff: h, canChoosePageTarget, tabId }: {
       setBusy(false);
     }
   };
+
+  if (compact) {
+    return (
+      <Button size="sm" disabled={busy || resolving !== null} onClick={() => void send()}>
+        {resolving ? t("handoff.resolvingButton") : t("contextMenu.sendPageToFluxDown")}
+      </Button>
+    );
+  }
 
   let text: string;
   switch (h.kind) {

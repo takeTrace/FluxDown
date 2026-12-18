@@ -67,6 +67,7 @@ function coerceDto(raw: unknown): CustomCategoryDto | null {
     isBuiltin: item.isBuiltin === true,
     builtinType: typeof item.builtinType === 'string' ? item.builtinType : null,
     saveDir: typeof item.saveDir === 'string' ? item.saveDir : '',
+    btMinFileMiB: typeof item.btMinFileMiB === 'number' && Number.isInteger(item.btMinFileMiB) && item.btMinFileMiB > 0 && item.btMinFileMiB <= 0xffffffff ? item.btMinFileMiB : 0,
   }
 }
 
