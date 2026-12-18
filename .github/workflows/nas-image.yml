@@ -21,19 +21,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
-        id: meta
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/fluxdown-nas
-          tags: type=raw,value=0.6.14-bt-category-${{ github.sha }}
+      - name: Compute image tag
+        id: image
+        shell: bash
+        run: echo "tag=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fluxdown-nas:0.6.14-bt-category-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/server.Dockerfile
           platforms: linux/amd64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ steps.image.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
           build-args: FLUXDOWN_APP_VERSION=0.6.14-bt-category
           cache-from: type=gha,scope=nas-amd64
           cache-to: type=gha,scope=nas-amd64,mode=max
