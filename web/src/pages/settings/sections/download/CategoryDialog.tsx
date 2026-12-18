@@ -121,129 +121,125 @@ export function CategoryDialog({
   }
 
   return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title={t(existing ? 'editCategory' : 'addCategory')}
-        size="md"
-        footer={
-          <DialogFooter>
-            {canDelete ? (
-              <Button variant="ghost" className="mr-auto text-destructive" onClick={() => void remove()}>
-                {t('deleteCategory')}
-              </Button>
-            ) : null}
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              {t('cancel')}
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t(existing ? 'editCategory' : 'addCategory')}
+      size="md"
+      modalLocked={picking}
+      footer={
+        <DialogFooter>
+          {canDelete ? (
+            <Button variant="ghost" className="mr-auto text-destructive" onClick={() => void remove()}>
+              {t('deleteCategory')}
             </Button>
-            <Button variant="primary" onClick={save}>
-              {t('confirm')}
-            </Button>
-          </DialogFooter>
-        }
-      >
-        <Form className="pb-2">
-          <FormField label={t('categoryName')} htmlFor="category-name">
-            <Input id="category-name" value={name} placeholder={t('categoryNameHint')} onChange={(event) => setName(event.target.value)} autoFocus />
-          </FormField>
-          <FormField label={t('categoryIcon')}>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('categoryIcon')}>
-              {CATEGORY_ICON_KEYS.map((key) => {
-                const selected = icon === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={key}
-                    onClick={() => setIcon(key)}
-                    className={cn(
-                      'inline-flex size-control items-center justify-center rounded-md border coarse:size-11',
-                      selected ? 'border-primary bg-accent text-primary' : 'border-border text-muted-foreground hover:bg-row-hover',
-                    )}
-                  >
-                    <Icon icon={categoryIconByKey(key)} size="lg" />
-                  </button>
-                )
-              })}
-            </div>
-          </FormField>
-          {specialBuiltin ? null : (
-            <>
-              <FormField label={t('matchMode')}>
-                <SegmentedTabs
-                  items={[
-                    { value: 'extension', label: t('matchByExtension') },
-                    { value: 'regex', label: t('matchByRegex') },
-                    { value: 'url', label: t('matchByUrl') },
-                  ]}
-                  value={mode}
-                  onValueChange={(next) => {
-                    setMode(next as MatchMode)
-                    setError(null)
-                  }}
-                  className="self-start"
-                />
-              </FormField>
-              <FormField
-                label={t(mode === 'extension' ? 'extensionsLabel' : mode === 'regex' ? 'regexLabel' : 'urlPatternLabel')}
-                hint={mode === 'url' ? t('urlPatternDesc') : undefined}
-                htmlFor="category-match"
-              >
-                <Input
-                  id="category-match"
-                  value={mode === 'extension' ? extensions : mode === 'regex' ? regex : urlPattern}
-                  placeholder={t(mode === 'extension' ? 'extensionsHint' : mode === 'regex' ? 'regexHint' : 'urlPatternHint')}
-                  onChange={(event) =>
-                    mode === 'extension'
-                      ? setExtensions(event.target.value)
-                      : mode === 'regex'
-                        ? setRegex(event.target.value)
-                        : setUrlPattern(event.target.value)
-                  }
-                />
-              </FormField>
-            </>
-          )}
-          {!builtinType && (
-            <FormField label={t('categoryBtMinFile')} hint={t('categoryBtMinFileDesc')} htmlFor="category-bt-min-file">
-              <Input id="category-bt-min-file" type="number" min={0} max={0xffffffff} step={1}
-                value={btMinFileMiB} onChange={(event) => setBtMinFileMiB(event.target.value)} />
+          ) : null}
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t('cancel')}
+          </Button>
+          <Button variant="primary" onClick={save}>
+            {t('confirm')}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <Form className="pb-2">
+        <FormField label={t('categoryName')} htmlFor="category-name">
+          <Input id="category-name" value={name} placeholder={t('categoryNameHint')} onChange={(event) => setName(event.target.value)} autoFocus />
+        </FormField>
+        <FormField label={t('categoryIcon')}>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('categoryIcon')}>
+            {CATEGORY_ICON_KEYS.map((key) => {
+              const selected = icon === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={key}
+                  onClick={() => setIcon(key)}
+                  className={cn(
+                    'inline-flex size-control items-center justify-center rounded-md border coarse:size-11',
+                    selected ? 'border-primary bg-accent text-primary' : 'border-border text-muted-foreground hover:bg-row-hover',
+                  )}
+                >
+                  <Icon icon={categoryIconByKey(key)} size="lg" />
+                </button>
+              )
+            })}
+          </div>
+        </FormField>
+        {specialBuiltin ? null : (
+          <>
+            <FormField label={t('matchMode')}>
+              <SegmentedTabs
+                items={[
+                  { value: 'extension', label: t('matchByExtension') },
+                  { value: 'regex', label: t('matchByRegex') },
+                  { value: 'url', label: t('matchByUrl') },
+                ]}
+                value={mode}
+                onValueChange={(next) => {
+                  setMode(next as MatchMode)
+                  setError(null)
+                }}
+                className="self-start"
+              />
             </FormField>
-          )}
-          {builtinType === 'all' ? null : (
-            <FormField label={t('categorySaveDir')} hint={t('categorySaveDirDesc')} htmlFor="category-dir">
-              <InputWithAction
-                input={<Input id="category-dir" value={saveDir} placeholder={t('selectSaveDir')} onChange={(event) => setSaveDir(event.target.value)} />}
-                action={
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setPicking(true)}>
-                      {t('browse')}
-                    </Button>
-                    {saveDir.trim() !== '' ? (
-                      <Button variant="ghost" onClick={() => setSaveDir('')}>
-                        {t('restoreDefaultPath')}
-                      </Button>
-                    ) : null}
-                  </div>
+            <FormField
+              label={t(mode === 'extension' ? 'extensionsLabel' : mode === 'regex' ? 'regexLabel' : 'urlPatternLabel')}
+              hint={mode === 'url' ? t('urlPatternDesc') : undefined}
+              htmlFor="category-match"
+            >
+              <Input
+                id="category-match"
+                value={mode === 'extension' ? extensions : mode === 'regex' ? regex : urlPattern}
+                placeholder={t(mode === 'extension' ? 'extensionsHint' : mode === 'regex' ? 'regexHint' : 'urlPatternHint')}
+                onChange={(event) =>
+                  mode === 'extension'
+                    ? setExtensions(event.target.value)
+                    : mode === 'regex'
+                      ? setRegex(event.target.value)
+                      : setUrlPattern(event.target.value)
                 }
               />
             </FormField>
-          )}
-          {error ? <FieldError>{error}</FieldError> : null}
-        </Form>
-      </Dialog>
+          </>
+        )}
+        {!builtinType && (
+          <FormField label={t('categoryBtMinFile')} hint={t('categoryBtMinFileDesc')} htmlFor="category-bt-min-file">
+            <Input id="category-bt-min-file" type="number" min={0} max={0xffffffff} step={1}
+              value={btMinFileMiB} onChange={(event) => setBtMinFileMiB(event.target.value)} />
+          </FormField>
+        )}
+        {builtinType === 'all' ? null : (
+          <FormField label={t('categorySaveDir')} hint={t('categorySaveDirDesc')} htmlFor="category-dir">
+            <InputWithAction
+              input={<Input id="category-dir" value={saveDir} placeholder={t('selectSaveDir')} onChange={(event) => setSaveDir(event.target.value)} />}
+              action={
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setPicking(true)}>
+                    {t('browse')}
+                  </Button>
+                  {saveDir.trim() !== '' ? (
+                    <Button variant="ghost" onClick={() => setSaveDir('')}>
+                      {t('restoreDefaultPath')}
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
+          </FormField>
+        )}
+        {error ? <FieldError>{error}</FieldError> : null}
+      </Form>
       <DirPickerDialog
         open={picking}
         onOpenChange={setPicking}
         initialPath={saveDir.trim() || defaultDir}
-        onPick={(path) => {
-          setSaveDir(path)
-          setPicking(false)
-        }}
+        onPick={setSaveDir}
       />
-    </>
+    </Dialog>
   )
 }
