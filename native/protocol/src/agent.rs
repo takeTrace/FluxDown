@@ -1893,7 +1893,7 @@ pub struct CustomCategoryDto {
     pub builtin_type: Option<String>,
     #[serde(default)]
     pub save_dir: String,
-    #[serde(default)]
+    #[serde(default, rename = "btMinFileMiB", alias = "btMinFileMib")]
     pub bt_min_file_mib: u32,
 }
 
@@ -2033,7 +2033,7 @@ pub struct CategoryRuleDto {
     /// 空 = 该分类不改变落点，只用于阻止「其他」兜底。
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub save_dir: String,
-    #[serde(default)]
+    #[serde(default, rename = "btMinFileMiB", alias = "btMinFileMib")]
     pub bt_min_file_mib: u32,
 }
 
@@ -2150,6 +2150,20 @@ mod category_route_helper_tests {
             }],
             other_dir: "/other".to_owned(),
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn bt_file_threshold_survives_web_preferences_and_task_routes() {
+        for key in ["btMinFileMiB", "btMinFileMib"] {
+            let mut category = json!({"id": "site", "name": "Site"});
+            category[key] = json!(100);
+            let preferences = json!([category]);
+            let route = CategoryRouteDto::from_preference(Some(&preferences)).unwrap();
+            let wire = serde_json::to_value(&route).unwrap();
+            assert_eq!(wire["rules"][0]["btMinFileMiB"], json!(100));
+            let decoded: CategoryRouteDto = serde_json::from_value(wire).unwrap();
+            assert_eq!(decoded.rules[0].bt_min_file_mib, 100);
         }
     }
 
