@@ -847,14 +847,7 @@ pub(super) fn inject_bridge(
                     let outcome = b.http_request(&pid, req).await;
                     dl.fetch_add(started.elapsed().as_nanos() as u64, Ordering::Release);
                     let payload = match outcome {
-                        Ok(resp) => serde_json::json!({
-                            "value": {
-                                "status": resp.status,
-                                "headers": resp.headers,
-                                "body": resp.body,
-                                "truncated": resp.truncated,
-                            }
-                        }),
+                        Ok(resp) => serde_json::json!({ "value": resp }),
                         Err(e) => serde_json::json!({ "__fluxError": e.to_string() }),
                     };
                     Ok::<String, rquickjs::Error>(payload.to_string())

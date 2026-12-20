@@ -2432,8 +2432,10 @@ mod tests {
         };
         let resp = bridge.http_request("acme@dev", req).await?;
         assert_eq!(resp.status, 200);
-        assert_eq!(resp.final_url, format!("http://127.0.0.1:{port}/"));
+        let expected = format!("http://127.0.0.1:{port}/");
+        assert_eq!(resp.final_url, expected);
         assert_eq!(resp.body, "ok");
+        assert_eq!(serde_json::to_value(resp)?["finalUrl"], expected);
         Ok(())
     }
 
