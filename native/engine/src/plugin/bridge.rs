@@ -927,6 +927,7 @@ impl PluginBridge for EngineBridge {
             }
         };
         let status = resp.status().as_u16();
+        let final_url = resp.url().to_string();
         // HeaderMap 允许同名响应头（尤其是多个 Set-Cookie）；wire 层以换行
         // 拼接，避免登录插件丢掉除最后一个之外的 Cookie。
         let headers = collect_response_headers(resp.headers());
@@ -963,6 +964,7 @@ impl PluginBridge for EngineBridge {
 
         Ok(BridgeHttpResponse {
             status,
+            final_url,
             headers,
             body: String::from_utf8_lossy(&body).to_string(),
             truncated,
@@ -2430,6 +2432,7 @@ mod tests {
         };
         let resp = bridge.http_request("acme@dev", req).await?;
         assert_eq!(resp.status, 200);
+        assert_eq!(resp.final_url, format!("http://127.0.0.1:{port}/"));
         assert_eq!(resp.body, "ok");
         Ok(())
     }

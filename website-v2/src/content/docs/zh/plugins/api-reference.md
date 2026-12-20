@@ -369,7 +369,7 @@ HTTP 客户端。`opts`：
 
 `opts` 会被序列化为 JSON。如果它无法按上面的形状读取（例如请求头的值是数字），会被当作空对象处理，调用以 `URL 非法` 错误失败。
 
-返回 `{ status, headers, body, truncated }`：
+返回 `{ status, finalUrl, headers, body, truncated }`。`finalUrl` 为跟随重定向后的响应地址，旧版本宿主可能不返回该字段。
 
 - `status` 是数字 HTTP 状态码。非 2xx 状态也会**正常 resolve**；只有网络和守卫失败才会 reject。
 - `headers` 是对象，名称**全部小写**（`set-cookie`、`content-type` 等）。**重复的响应头**（最常见的是多个 `Set-Cookie`）会用换行符（`\n`）拼接成一个字符串，而不是只保留最后一个——从登录响应里解析 Cookie 时请按 `\n` 切分。值不是合法文本的响应头会被省略。

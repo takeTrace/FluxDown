@@ -370,7 +370,7 @@ HTTP client. `opts`:
 
 `opts` is serialized to JSON. If it cannot be read as the shape above (for example a numeric header value), it is treated as empty and the call fails with a `URL 非法` error.
 
-Resolves to `{ status, headers, body, truncated }`:
+Resolves to `{ status, finalUrl, headers, body, truncated }`. `finalUrl` is the response URL after redirects. Older hosts may omit it.
 
 - `status` is the numeric HTTP code. Non-2xx statuses **resolve** normally; only network and guard failures reject.
 - `headers` is an object with **lowercase** names (`set-cookie`, `content-type`, …). **Duplicate response headers** (most commonly multiple `Set-Cookie`s) are joined into a single string value with a newline (`\n`) rather than dropping every value but the last — split on `\n` when parsing cookies out of a login response. Headers whose value is not valid text are omitted.

@@ -431,6 +431,7 @@ impl Default for BridgeHttpRequest {
 #[serde(rename_all = "camelCase")]
 pub struct BridgeHttpResponse {
     pub status: u16,
+    pub final_url: String,
     pub headers: HashMap<String, String>,
     pub body: String,
     pub truncated: bool,

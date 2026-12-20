@@ -63,6 +63,7 @@ export interface FluxFetchOptions {
 
 export interface FluxFetchResponse {
   status: number;
+  finalUrl?: string;
   headers: Record<string, string>;
   /** Text body (binary is unsupported). */
   body: string;

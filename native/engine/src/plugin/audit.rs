@@ -455,6 +455,7 @@ mod tests {
         ) -> Result<BridgeHttpResponse, PluginError> {
             Ok(BridgeHttpResponse {
                 status: 204,
+                final_url: "https://example.com/".to_owned(),
                 headers: Default::default(),
                 body: String::new(),
                 truncated: false,
