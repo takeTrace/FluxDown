@@ -65,17 +65,20 @@ public struct TaskCategory: Sendable, Hashable, Identifiable {
 /// 与 agent `category_dir.rs` / 引擎 `wildcard_matches` 同语义。空白 / 非法模式编译为 nil（不命中）。
 public enum UrlWildcard {
     public static func compile(_ pattern: String) -> NSRegularExpression? {
-        let trimmed = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return nil }
-        var source = "^"
-        for ch in trimmed {
-            switch ch {
-            case "*": source += ".*"
-            case "?": source += "."
-            default: source += NSRegularExpression.escapedPattern(for: String(ch))
-            }
+        let patterns = pattern.components(separatedBy: " | ")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !patterns.isEmpty else { return nil }
+        let alternatives = patterns.map { part in
+            part.map { ch in
+                switch ch {
+                case "*": return ".*"
+                case "?": return "."
+                default: return NSRegularExpression.escapedPattern(for: String(ch))
+                }
+            }.joined()
         }
-        source += "\\z"
+        let source = "^(?:" + alternatives.joined(separator: "|") + ")\\z"
         return try? NSRegularExpression(pattern: source, options: [.caseInsensitive])
     }
 

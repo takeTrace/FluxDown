@@ -91,15 +91,18 @@ function fileNameFromUrl(url: string): string | null {
  * 不分大小写；锚定完整匹配整个网址；空 / 非法模式不命中。
  */
 export function compileWildcard(pattern: string): RegExp | null {
-  const trimmed = pattern.trim()
-  if (trimmed === '') return null
-  let source = '^'
-  for (const ch of trimmed) {
-    if (ch === '*') source += '.*'
-    else if (ch === '?') source += '.'
-    else source += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  }
-  source += '$'
+  const patterns = pattern.split(' | ').map((part) => part.trim()).filter(Boolean)
+  if (patterns.length === 0) return null
+  const alternatives = patterns.map((part) => {
+    let source = ''
+    for (const ch of part) {
+      if (ch === '*') source += '.*'
+      else if (ch === '?') source += '.'
+      else source += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    }
+    return source
+  })
+  const source = `^(?:${alternatives.join('|')})$`
   try {
     return new RegExp(source, 'iu')
   } catch {

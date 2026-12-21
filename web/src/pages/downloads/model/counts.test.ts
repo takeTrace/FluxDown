@@ -37,6 +37,21 @@ const view = (
   seedingStatus = 0,
 ) => ({ key: `${source}:${n}`, name, state, source, queueId, toDevice, seedingStatus, fileMissing: false }) as unknown as DownloadTaskView
 
+test('一个网址分类显示网页链接和由短链创建的任务', () => {
+  const bilibili = {
+    ...custom('bilibili', { matchMode: 'url' }),
+    urlPattern: '*://*.bilibili.com/* | *://b23.tv/*',
+  }
+  const categories = new CategoryIndex([...builtinDefaults(), bilibili])
+  const base = view(1, 'clip.mp4', 'completed', 'local', '', '')
+  const direct = { ...base, url: 'https://www.bilibili.com/video/example', originUrl: '' }
+  const short = { ...base, url: 'https://media.example.test/clip.mp4', originUrl: 'https://b23.tv/example' }
+  expect(categories.categoryOf(direct)).toBe('bilibili')
+  expect(categories.categoryOf(short)).toBe('bilibili')
+  expect(categories.matches('bilibili', direct)).toBe(true)
+  expect(categories.matches('bilibili', short)).toBe(true)
+})
+
 describe('SidebarCounts', () => {
   // 重复 id、扩展名重叠、正则、other：一次扫描必须与逐项 filterMatches 计数相同。
   const dtos = [

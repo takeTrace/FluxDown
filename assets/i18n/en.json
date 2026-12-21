@@ -1120,7 +1120,7 @@
   "regexInvalid": "Invalid regex pattern",
   "urlPatternLabel": "URL Pattern",
   "urlPatternHint": "e.g. https://example.com/*",
-  "urlPatternDesc": "Match the source URL: * matches any characters, ? matches exactly one character; case-insensitive; the pattern must match the whole URL. URL rules take precedence over extension/regex categories; matching downloads are saved to this category's folder.",
+  "urlPatternDesc": "Match the source URL. Separate alternatives with a pipe surrounded by spaces ( | ). * matches any characters, ? matches exactly one character; case-insensitive; the pattern must match the whole URL. URL rules take precedence over extension/regex categories; matching downloads are saved to this category's folder.",
   "urlPatternRequired": "URL pattern is required",
   "addUrlRule": "Add URL Rule…",
   "addUrlRuleTitle": "Quick Add URL Rule",

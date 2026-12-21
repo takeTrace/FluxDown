@@ -84,20 +84,28 @@ fn matches(rule: &CategoryRuleDto, name: &str, url: &str) -> bool {
 /// `*` 任意串、`?` 恰一个字符，其余字面；不分大小写；锚定完整匹配整个网址；
 /// 空 / 非法模式不命中。
 fn wildcard_matches(pattern: &str, url: &str) -> bool {
-    let pattern = pattern.trim();
-    if pattern.is_empty() {
+    let mut patterns = pattern
+        .split(" | ")
+        .map(str::trim)
+        .filter(|part| !part.is_empty());
+    let Some(first) = patterns.next() else {
         return false;
-    }
-    let mut source = String::with_capacity(pattern.len() + 2);
-    source.push('^');
-    for ch in pattern.chars() {
-        match ch {
-            '*' => source.push_str(".*"),
-            '?' => source.push('.'),
-            other => source.push_str(&regex::escape(&other.to_string())),
+    };
+    let mut source = String::with_capacity(pattern.len() + 6);
+    source.push_str("^(?:");
+    for (index, part) in std::iter::once(first).chain(patterns).enumerate() {
+        if index > 0 {
+            source.push('|');
+        }
+        for ch in part.chars() {
+            match ch {
+                '*' => source.push_str(".*"),
+                '?' => source.push('.'),
+                other => source.push_str(&regex::escape(&other.to_string())),
+            }
         }
     }
-    source.push('$');
+    source.push_str(")$");
     regex::RegexBuilder::new(&source)
         .case_insensitive(true)
         .build()

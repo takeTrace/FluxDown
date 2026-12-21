@@ -1881,6 +1881,7 @@ pub struct CustomCategoryDto {
     #[serde(default)]
     pub regex_pattern: String,
     /// `url` 模式的通配符模式（`*` 任意串、`?` 单字符、不分大小写、完整匹配整个网址）。
+    /// 可用 ` | ` 分隔多个模式，任一命中即匹配。
     #[serde(default)]
     pub url_pattern: String,
     #[serde(default)]

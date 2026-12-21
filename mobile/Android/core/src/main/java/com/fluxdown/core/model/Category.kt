@@ -47,14 +47,16 @@ data class Category(
  */
 object UrlWildcard {
     fun compile(pattern: String): Regex? {
-        val trimmed = pattern.trim()
-        if (trimmed.isEmpty()) return null
-        val source = buildString(trimmed.length + 8) {
-            for (ch in trimmed) {
-                when (ch) {
-                    '*' -> append(".*")
-                    '?' -> append('.')
-                    else -> append(Regex.escape(ch.toString()))
+        val patterns = pattern.split(" | ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (patterns.isEmpty()) return null
+        val source = patterns.joinToString("|", "(?:", ")") { part ->
+            buildString(part.length) {
+                for (ch in part) {
+                    when (ch) {
+                        '*' -> append(".*")
+                        '?' -> append('.')
+                        else -> append(Regex.escape(ch.toString()))
+                    }
                 }
             }
         }

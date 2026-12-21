@@ -108,6 +108,15 @@ describe('routeSaveDir (shared fixtures)', () => {
 })
 
 describe('wildcardMatches / url 规则', () => {
+  test('多条模式共享一个分类，每条独立匹配完整网址', () => {
+    const patterns = '*://*.bilibili.com/* | *://bilibili.com/* | *://*.bilivideo.com/* | *://*.bilivideo.cn/* | *://b23.tv/*'
+    for (const host of ['www.bilibili.com', 'bilibili.com', 'cdn.bilivideo.com', 'cdn.bilivideo.cn', 'b23.tv']) {
+      expect(wildcardMatches(patterns, `https://${host}/video`)).toBe(true)
+    }
+    expect(wildcardMatches(patterns, 'https://example.test/?u=https%3A%2F%2Fb23.tv%2Fvideo')).toBe(false)
+    expect(wildcardMatches('https://example.test/a|b', 'https://example.test/a|b')).toBe(true)
+  })
+
   test('通配符语义（* 任意串、? 单字符、不分大小写、锚定）', () => {
     expect(wildcardMatches('https://example.com/*', 'https://example.com/a/b.zip?token=1')).toBe(true)
     expect(wildcardMatches('HTTPS://X.TEST/file?.zip', 'https://x.test/fileA.zip')).toBe(true)

@@ -1120,7 +1120,7 @@
   "regexInvalid": "正则表达式无效",
   "urlPatternLabel": "网址模式",
   "urlPatternHint": "例如：https://example.com/*",
-  "urlPatternDesc": "匹配下载来源网址：* 匹配任意字符，? 匹配单个字符，不区分大小写，须完整匹配整个网址；网址规则优先于扩展名/正则分类，命中的下载保存到此分类目录。",
+  "urlPatternDesc": "匹配下载来源网址。可用两侧带空格的竖线（ | ）分隔多个模式，任一命中即可。* 匹配任意字符，? 匹配单个字符，不区分大小写，须完整匹配整个网址；网址规则优先于扩展名/正则分类，命中的下载保存到此分类目录。",
   "urlPatternRequired": "请输入网址模式",
   "addUrlRule": "添加网址规则…",
   "addUrlRuleTitle": "快捷添加网址规则",

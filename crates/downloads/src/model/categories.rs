@@ -10,20 +10,28 @@ use super::DownloadTaskView;
 /// `url` 模式通配符 → 锚定正则：`*` 任意串、`?` 恰一个字符，其余字面；不分大小写。
 /// 空 / 非法模式返回 `None`。语义与引擎 `category_route.rs::wildcard_matches` 一致。
 fn wildcard_regex(pattern: &str) -> Option<regex::Regex> {
-    let pattern = pattern.trim();
-    if pattern.is_empty() {
+    let mut patterns = pattern
+        .split(" | ")
+        .map(str::trim)
+        .filter(|part| !part.is_empty());
+    let Some(first) = patterns.next() else {
         return None;
-    }
-    let mut source = String::with_capacity(pattern.len() + 2);
-    source.push('^');
-    for ch in pattern.chars() {
-        match ch {
-            '*' => source.push_str(".*"),
-            '?' => source.push('.'),
-            other => source.push_str(&regex::escape(&other.to_string())),
+    };
+    let mut source = String::with_capacity(pattern.len() + 6);
+    source.push_str("^(?:");
+    for (index, part) in std::iter::once(first).chain(patterns).enumerate() {
+        if index > 0 {
+            source.push('|');
+        }
+        for ch in part.chars() {
+            match ch {
+                '*' => source.push_str(".*"),
+                '?' => source.push('.'),
+                other => source.push_str(&regex::escape(&other.to_string())),
+            }
         }
     }
-    source.push('$');
+    source.push_str(")$");
     regex::RegexBuilder::new(&source)
         .case_insensitive(true)
         .build()

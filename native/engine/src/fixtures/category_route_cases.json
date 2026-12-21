@@ -1,5 +1,28 @@
 [
   {
+    "name": "one URL category matches a Bilibili short link",
+    "route": {
+      "rules": [
+        { "matchMode": "extension", "extensions": ["mp4"], "saveDir": "/Video" },
+        { "matchMode": "url", "urlPattern": "*://*.bilibili.com/* | *://b23.tv/*", "saveDir": "/bilibili" }
+      ]
+    },
+    "fileName": "clip.mp4",
+    "url": "https://b23.tv/example",
+    "expected": "/bilibili"
+  },
+  {
+    "name": "URL alternatives do not match a lookalike domain",
+    "route": {
+      "rules": [
+        { "matchMode": "url", "urlPattern": "*://*.bilibili.com/* | *://b23.tv/*", "saveDir": "/bilibili" }
+      ]
+    },
+    "fileName": "clip.mp4",
+    "url": "https://b23.tv.example/test",
+    "expected": null
+  },
+  {
     "name": "first matching rule with a directory wins in order",
     "route": {
       "rules": [
